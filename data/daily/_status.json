@@ -1,17 +1,13 @@
 {
- "fetchedAt": "2026-12-08T11:02:50.067Z",
+ "fetchedAt": "2026-12-09T11:34:44.575Z",
  "mode": "recent",
  "loggedIn": false,
  "total": 1125,
- "ok": 1122,
+ "ok": 1123,
  "full": 0,
  "removed": 0,
  "pruneRefused": 0,
  "failed": [
-  {
-   "id": "CRYPTOCAP:ICX",
-   "error": "symbol_error: [\"sds_sym_1\",\"invalid symbol\"]"
-  },
   {
    "id": "CRYPTOCAP:STAT",
    "error": "symbol_error: [\"sds_sym_1\",\"invalid symbol\"]"
