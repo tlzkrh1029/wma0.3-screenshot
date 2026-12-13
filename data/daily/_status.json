@@ -1,20 +1,11 @@
 {
- "fetchedAt": "2026-12-12T14:53:46.134Z",
+ "fetchedAt": "2026-12-13T05:13:12.616Z",
  "mode": "recent",
  "loggedIn": false,
- "total": 1125,
- "ok": 1123,
- "full": 0,
- "removed": 0,
+ "total": 1135,
+ "ok": 1135,
+ "full": 44,
+ "removed": 34,
  "pruneRefused": 0,
- "failed": [
-  {
-   "id": "CRYPTOCAP:STAT",
-   "error": "symbol_error: [\"sds_sym_1\",\"invalid symbol\"]"
-  },
-  {
-   "id": "CRYPTOCAP:DA",
-   "error": "symbol_error: [\"sds_sym_1\",\"invalid symbol\"]"
-  }
- ]
+ "failed": []
 }
