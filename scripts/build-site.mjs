@@ -7,11 +7,12 @@
 // file follows its position in data/universe.json, so it stays put from one daily build to the next; the page
 // still compares each file's build id with its own and asks for a reload when they differ.
 //
-// Output (default dist/site): index.html, d/0.json, d/1.json, ...
+// Output (default dist/site): index.html, d/0.json, d/1.json, ..., and the tab icon (icon.svg, icon-32.png,
+// apple-touch-icon.png from dashboard/, not with --fragment)
 // Usage: node scripts/build-site.mjs [outDir] [--daily-dir data/daily] [--tickers data/tickers.json] [--chunk 1] [--fragment]
 //   --chunk     coins per daily-close file (default 1; the artifact viewer takes at most 511 files, so use 3 there)
 //   --fragment  writes index.html without the document around it (for the artifact viewer, which adds its own)
-import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, readdir, copyFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createEngine } from '../dashboard/engine.js';
@@ -152,9 +153,14 @@ const body = template.replace('/*__ENGINE__*/', () => engineSrc.replace(/^export
 // document, so the title, fonts and styles before <header> go into its head.
 const cut = body.indexOf('<header');
 if (cut < 0) throw new Error('template has no <header>');
+// tab icon: the PNG first with sizes, so browsers that take SVG icons pick icon.svg
+const ICONS = ['icon.svg', 'icon-32.png', 'apple-touch-icon.png'];
+const iconLinks = '<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">\n' +
+  '<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n';
 const page = `<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n` +
-  `<meta name="robots" content="noindex, nofollow">\n${body.slice(0, cut)}</head>\n<body>\n${body.slice(cut)}\n</body>\n</html>\n`;
+  `<meta name="robots" content="noindex, nofollow">\n${iconLinks}${body.slice(0, cut)}</head>\n<body>\n${body.slice(cut)}\n</body>\n</html>\n`;
 await writeFile(path.join(OUT, 'index.html'), FRAGMENT ? body : page);
+if (!FRAGMENT) for (const f of ICONS) await copyFile(path.join('dashboard', f), path.join(OUT, f));
 const chunks = (await readdir(path.join(OUT, 'd'))).length;
 console.log(`wrote ${OUT}/index.html (${Math.round(page.length / 1024)} KB) and ${chunks} chunk files; ` +
   `${rows.filter((r) => !r.coin.cap && !r.coin.usd).length} coins without TradingView data, ${missing.length} ticker files missing`);
