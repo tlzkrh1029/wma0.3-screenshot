@@ -50,7 +50,7 @@ input { font: inherit; color: inherit; }
 .appbar-in { max-width: 2200px; margin: 0 auto; padding-inline: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 52px; }
 .brand { font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
 .brand small { font-family: var(--font-mono); font-weight: 500; font-size: 11px; color: var(--muted); margin-left: 8px; }
-.brand small time { color: var(--asof); font-weight: 600; }
+.brand small time { color: var(--asof); font-weight: 600; white-space: nowrap; }
 .tabs { display: flex; gap: 2px; flex-wrap: wrap; }
 .tabs a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: 14px; padding: 14px 12px 12px; border-bottom: 2px solid transparent; white-space: nowrap; }
 .tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); }
@@ -136,6 +136,8 @@ table.scr { width: 100%; border-collapse: collapse; min-width: 1040px; }
 .coin .mc-m { display: none; }
 .coin a { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--fg); text-decoration: none; }
 .coin a:hover { text-decoration: underline; }
+/* the TradingView name of a coin listed under another symbol: PONS:PONS2 */
+.tvb { font-size: 0.8em; font-weight: 500; color: var(--muted); }
 .coin span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .coin .warn { color: var(--warn-fg); font-size: 11px; }
 .ex { display: flex; gap: 3px; }
@@ -590,6 +592,11 @@ function zoneChip(z, text, ref) {
 const NO_CG = DATA.coins.filter((c) => c.mcs === 'cg').length;
 const MC_SOURCE = '시가총액과 순위는 TradingView 시가총액(CRYPTOCAP) 종가 기준입니다.' + (NO_CG ? ` CRYPTOCAP 티커가 없는 ${NO_CG}종은 CoinGecko 시가총액(*)을 씁니다.` : '');
 const COINS = DATA.coins;
+// TradingView's name for the coin (CRYPTOCAP:PONS2 or CRYPTO:PONS2USD → PONS2) when it is not the exchange symbol;
+// such a coin is written PONS:PONS2 (exchange symbol, then TradingView's)
+const tvBase = (c) => { const b = c.cap ? c.cap.replace(/^CRYPTOCAP:/, '') : c.usd ? c.usd.replace(/^CRYPTO:/, '').replace(/USD$/, '') : null; return b && b !== c.s ? b : null; };
+const symText = (c) => { const b = tvBase(c); return b ? `${c.s}:${b}` : c.s; };
+const symNode = (tag, c) => { const e = el(tag, null, c.s), b = tvBase(c); if (b) e.append(el('small', 'tvb', ':' + b)); return e; };
 function tickerIds(coin) {
   return [coin.cap && { id: coin.cap, kind: 'cap', short: 'CAP', desc: '시가총액' }, coin.usd && { id: coin.usd, kind: 'usd', short: 'USD', desc: '가격' }].filter(Boolean);
 }
@@ -698,7 +705,7 @@ function coinStats(coin, tk) {
 function inZone(s, z) { return z === 'u2' ? s.underTop === 2 : z === 'u1' ? s.underTop === 1 : z === 'o2' ? s.overTop === 2 : z === 'o1' ? s.overTop === 1 : s.top === 'n'; }
 const TOP_RANK = { u2: 0, o2: 1, u1: 2, o1: 3, n: 4, na: 5 };
 const exFilterText = () => `${state.ex.map((x) => EX_NAME[x]).join('·')}${state.ex.length > 1 ? ' 모두' : ''} 상장`;
-const matchQ = (c, q) => c.s.toLowerCase().includes(q) || c.n.toLowerCase().includes(q) || (c.k || '').includes(q);
+const matchQ = (c, q) => c.s.toLowerCase().includes(q) || c.n.toLowerCase().includes(q) || (c.k || '').includes(q) || (tvBase(c) || '').toLowerCase().includes(q);
 // Why the list is empty, and one button that clears the search and the filters. Both are kept in
 // localStorage, so a search left from an earlier visit can empty the list when the page opens again.
 function emptyNote() {
@@ -795,7 +802,7 @@ function renderScreener() {
   for (const s of list.slice(0, LIMIT)) {
     const tr = el('tr'); tr.dataset.sym = s.coin.s;
     tr.append(el('td', 'rk', String(s.coin.r)));
-    const coin = el('td', 'coin coin-td'); const a = el('a', null, s.coin.s); a.href = '#coin-' + encodeURIComponent(s.coin.s);
+    const coin = el('td', 'coin coin-td'); const a = symNode('a', s.coin); a.href = '#coin-' + encodeURIComponent(s.coin.s);
     coin.append(a);
     coin.append(el('span', null, s.coin.k ? `${s.coin.k} · ${s.coin.n}` : s.coin.n));
     { const m = el('span', 'mc-m', '시가총액 ' + capText(s.coin)); m.title = capNote(s.coin); coin.append(m); } // phone cards have no header, so the line carries its own label
@@ -896,7 +903,7 @@ function renderTiles(body, list) {
       t.append(el('b', null, s.coin.s), el('span', null, pick ? fmt(pick.m) : '–'));
       t.setAttribute('aria-label', `${s.coin.s} ${pick ? pick.label + ' ' + fmt(pick.m) : '데이터 없음'}`);
       t.addEventListener('click', () => { location.hash = 'coin-' + encodeURIComponent(s.coin.s); });
-      const tipFor = (ev) => showTip(ev.clientX != null ? ev : { clientX: t.getBoundingClientRect().right, clientY: t.getBoundingClientRect().bottom }, `${s.coin.r}위 · ${s.coin.s} ${s.coin.k || s.coin.n}`, [
+      const tipFor = (ev) => showTip(ev.clientX != null ? ev : { clientX: t.getBoundingClientRect().right, clientY: t.getBoundingClientRect().bottom }, `${s.coin.r}위 · ${symText(s.coin)} ${s.coin.k || s.coin.n}`, [
         ...(s.min ? [{ color: toCss(colorOf(s.min.m)), value: fmt(s.min.m), label: '최저 · ' + s.min.label, square: true }] : []),
         ...(s.max ? [{ color: toCss(colorOf(s.max.m)), value: fmt(s.max.m), label: '최고 · ' + s.max.label, square: true }] : []),
       ]);
@@ -1021,7 +1028,7 @@ function renderBoard() {
     const a = at(ev); if (!a) { hideTip(); return; }
     const L = a.row.L, u = L.u[a.k], o = L.o[a.k];
     const items = []; if (u) items.push({ z: 'u' + u, text: ZONE_LABEL['u' + u] }); if (o) items.push({ z: 'o' + o, text: ZONE_LABEL['o' + o] });
-    showTip(ev, `${a.row.coin.r}위 · ${a.row.coin.s} ${a.row.coin.k || a.row.coin.n} · ${dateStr(DATA.days[a.k])}`, [], L.has[a.k] ? sigBox(items, '이 주의 신호') : el('div', null, '데이터 없음'));
+    showTip(ev, `${a.row.coin.r}위 · ${symText(a.row.coin)} ${a.row.coin.k || a.row.coin.n} · ${dateStr(DATA.days[a.k])}`, [], L.has[a.k] ? sigBox(items, '이 주의 신호') : el('div', null, '데이터 없음'));
     if (ev.type === 'pointerdown' && ev.pointerType === 'touch') {
       // rows are 2px tall: on touch, pick first and open from the link below
       const pick = document.getElementById('barcodePick'); pick.replaceChildren(document.createTextNode(`선택한 줄: ${a.row.coin.r}위 ${a.row.coin.s} · `));
@@ -1139,7 +1146,7 @@ function renderCoin() {
   }
   state.coin = state.lastCoin = coin.s;
   const t = document.getElementById('dTitle'); t.replaceChildren();
-  t.append(el('h1', null, coin.s), el('span', null, `${coin.k ? coin.k + ' · ' : ''}${coin.n} · 시가총액 ${coin.r}위 ${capText(coin)} · ${exNames(coin)}`));
+  t.append(symNode('h1', coin), el('span', null, `${coin.k ? coin.k + ' · ' : ''}${coin.n} · 시가총액 ${coin.r}위 ${capText(coin)} · ${exNames(coin)}`));
   const syms = tickerIds(coin);
   document.getElementById('dNote').textContent = !syms.length ? 'TradingView에서 이 종목의 티커를 찾지 못해서 배수를 계산하지 못했습니다.'
     : `TradingView 일봉으로 20개 타임프레임을 다시 만들어 계산한 값입니다.${coin.tv ? ` TradingView 이름은 "${coin.tv}"입니다.` : ''}` +
@@ -1467,7 +1474,7 @@ function renderCompact() {
   if (!listHovered()) hideTip();
   const coin = findCoin(PV.sym); if (!coin) { box.replaceChildren(); return; }
   const refocus = box.contains(document.activeElement) ? document.activeElement.dataset?.range : null;
-  const title = el('div'), h = el('div', 'pvc-title'); h.append(el('h2', null, coin.s), el('span', null, coin.k ? `${coin.k} · ${coin.n}` : coin.n));
+  const title = el('div'), h = el('div', 'pvc-title'); h.append(symNode('h2', coin), el('span', null, coin.k ? `${coin.k} · ${coin.n}` : coin.n));
   title.append(h, el('div', 'pvc-meta', `시가총액 ${coin.r}위 ${capText(coin)} · ${exNames(coin)}`));
   const syms = tickerIds(coin);
   redraw = () => {};
@@ -1692,15 +1699,18 @@ document.addEventListener('keydown', (e) => {
 const rerender = () => { readColors(); if (!READY) return; if (state.screen === 'screener') renderScreener(); else if (state.screen === 'board') renderBoard(); else renderCoin(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rerender);
 new MutationObserver(rerender).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+// times on the page are Korea Standard Time (UTC+9, no daylight saving): '2026-12-13 14:13:13 KST' (n = 19) or without
+// the seconds (n = 16); the daily bars themselves still run from 00:00 UTC, 09:00 KST
+const kst = (iso, n) => `${new Date(Date.parse(iso) + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, n)} KST`;
 { // the fetch time, to the second, in the green the RRG page uses for its date
-  const t = el('time', null, `${new Date(DATA.fetchedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC`); t.dateTime = DATA.fetchedAt;
+  const t = el('time', null, kst(DATA.fetchedAt, 19)); t.dateTime = DATA.fetchedAt;
   document.getElementById('asof').replaceChildren('TradingView ', t, ` · 종목 ${COINS.length}`); }
 // the universe leaves out stablecoins and security tokens; say how many
 if (DATA.excluded) document.getElementById('exclNote').textContent = ` 종목 목록에서는 스테이블코인 ${DATA.excluded.stablecoin}종과 증권형 토큰 ${DATA.excluded.security}종을 뺐습니다.`;
 {
-  const at = new Date(DATA.fetchedAt).toISOString().replace('T', ' ').slice(0, 16), none = COINS.filter((c) => !c.cap && !c.usd).length;
+  const at = kst(DATA.fetchedAt, 16), none = COINS.filter((c) => !c.cap && !c.usd).length;
   const added = COINS.filter((c) => !c.x).length;
-  document.getElementById('bannerText').textContent = `업비트·빗썸·바이낸스에 상장된 ${COINS.length - added}종${added ? `과 세 거래소에 상장되지 않아 직접 추가한 ${added}종` : ''}의 배수와 신호는 모두 TradingView 일봉(${at} UTC 수집)에서 계산한 값입니다. 오늘 봉은 수집 시점까지 진행된 값입니다.` +
+  document.getElementById('bannerText').textContent = `업비트·빗썸·바이낸스에 상장된 ${COINS.length - added}종${added ? `과 세 거래소에 상장되지 않아 직접 추가한 ${added}종` : ''}의 배수와 신호는 모두 TradingView 일봉(${at} 수집)에서 계산한 값입니다. 일봉은 한국 시각 오전 9시(UTC 0시)에 시작하며, 오늘 봉은 수집 시점까지 진행된 값입니다.` +
     (none ? ` TradingView에서 티커를 찾지 못한 ${none}종은 데이터 없음으로 표시합니다.` : '') + (DATA.failed ? ` 이번 수집에서 티커 ${DATA.failed}개는 받지 못해서 이전 값을 씁니다.` : '');
 }
 
@@ -1711,9 +1721,9 @@ if (DATA.excluded) document.getElementById('exclNote').textContent = ` 종목 �
   const manyOld = st && st.total && st.n > st.total * 0.1;
   if (hours > 36 || manyOld) {
     const n = document.getElementById('staleNotice'); n.hidden = false;
-    const at = new Date(DATA.fetchedAt).toISOString().replace('T', ' ').slice(0, 16);
+    const at = kst(DATA.fetchedAt, 16);
     n.append(document.createTextNode(hours > 36
-      ? `주의: 마지막 수집이 ${Math.floor(hours)}시간 전(${at} UTC)입니다. 매일 수집이 멈췄을 수 있습니다. `
+      ? `주의: 마지막 수집이 ${Math.floor(hours)}시간 전(${at})입니다. 매일 수집이 멈췄을 수 있습니다. `
       : `주의: 티커 ${st.total.toLocaleString('en-US')}개 중 ${st.n.toLocaleString('en-US')}개가 이틀 넘게 새 봉을 받지 못했습니다. `));
     if (DATA.repo) { const a = el('a', null, 'GitHub Actions 실행 기록 보기'); a.href = `https://github.com/${DATA.repo}/actions/workflows/fetch-daily.yml`; a.target = '_blank'; a.rel = 'noopener'; n.append(a); }
   }
