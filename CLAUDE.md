@@ -15,12 +15,18 @@ day and deploys a GitHub Pages site. The owner set these rules; keep to them.
   manual entry, kind `history`), add an entry to `data/mapping-log.json` and update its `checkedAt`. The page shows
   this record at the top.
 - **Weekly universe refresh** (`.github/workflows/refresh-universe.yml`, Mondays 01:37 UTC, CoinGecko Demo key in
-  the `COINGECKO_DEMO_KEY` secret). Coins are matched through CoinGecko's exchange tickers first. Unchanged coins and
-  matches are committed directly; added, removed or re-matched coins go to a pull request for the owner's review (an
-  issue if Actions may not open pull requests). Re-matched coins are logged in `data/mapping-log.json` automatically.
-  Only the latest refresh stays open: each run closes earlier refresh pull requests and issues and deletes their
-  branches. Manual ticker fixes follow their CoinGecko coin (kept in `retired` in `data/tickers.json` while the coin is
-  out of the universe).
+  the `COINGECKO_DEMO_KEY` secret). Coins are matched through CoinGecko's exchange tickers first. A new, re-matched or
+  re-tickered coin is applied only when its TradingView price was checked and matches the exchange price (CoinGecko's
+  for a coin on no exchange); any other is held back (a new coin stays out, a changed coin keeps its previous match
+  and tickers) and tried again the next week. Held coins and other things that need a person go to `pending` in
+  `data/mapping-log.json`, which the page shows at the top. Unchanged coins and matches are committed directly; added,
+  removed, re-matched or re-tickered coins go to a pull request that the workflow merges right away (the owner chose
+  automatic merging on 2026-12-17; the pull request stays as the week's record). Without the permission to open pull
+  requests the commit is pushed directly; a merge that fails leaves the pull request open and fails the run. Applied
+  re-matches are logged in `data/mapping-log.json` automatically. Each run closes earlier open refresh pull requests
+  and issues and deletes their branches. Manual ticker fixes follow their CoinGecko coin (kept in `retired` in
+  `data/tickers.json` while the coin is out of the universe); to give a held coin the right ticker by hand, put a
+  `"manual": true` entry for it under its CoinGecko id in `retired`.
 - **Coins added by hand.** A coin that none of the three exchanges lists (XMR and KAS, added at the owner's request on
   2026-10-19) goes in `add` of `data/exclusions.json` with its CoinGecko id. It is looked up like a pin, stays through
   every weekly refresh, and shows on the page as on none of the three exchanges; its TradingView price is checked

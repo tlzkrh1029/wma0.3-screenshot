@@ -38,7 +38,10 @@
   },
   "MEME": {
    "id": "memecoin-2",
-   "reason": "Binance MEME is Memecoin (Memeland), not MEMETOON"
+   "also": [
+    "MEME2"
+   ],
+   "reason": "Binance and Bithumb MEME and Upbit MEME2 are Memecoin (Memeland), not MEMETOON"
   },
   "UP": {
    "id": "superform",

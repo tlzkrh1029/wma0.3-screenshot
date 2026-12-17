@@ -142,7 +142,7 @@ for (let ch = 0; ch < nChunks; ch++) {
 }
 const excluded = universe.excluded ? Object.fromEntries(['stablecoin', 'security'].map((k) => [k, universe.excluded.filter((e) => e.kind === k).length])) : null;
 const data = JSON.stringify({ fetchedAt, universeAt: universe.fetchedAt, build, excluded, failed: status?.failed?.length ?? 0, missing: missing.length,
-  mapLog: mapLog && { checkedAt: mapLog.checkedAt, entries: mapLog.entries }, dir: { files: dailyFiles, limit: DIR_LIMIT, warnAt: DIR_WARN },
+  mapLog: mapLog && { checkedAt: mapLog.checkedAt, entries: mapLog.entries, pending: mapLog.pending }, dir: { files: dailyFiles, limit: DIR_LIMIT, warnAt: DIR_WARN },
   repo: process.env.GITHUB_REPOSITORY || null, stale: staleCount(),
   days, tfs: TFS, axis: { start: first, n: last - first + 1 }, coins: rows.map((r) => r.coin) });
 

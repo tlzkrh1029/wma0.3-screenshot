@@ -2,12 +2,15 @@ name: Refresh coin universe
 
 # Weekly: rebuild data/universe.json from CoinGecko (Demo key in the COINGECKO_DEMO_KEY secret), resolve TradingView
 # tickers for coins that are new or now matched to another CoinGecko coin, and check them against exchange prices.
+# - A new, re-matched or re-tickered coin is applied only when its TradingView price matches the exchange price;
+#   any other is held back (scripts/universe-refresh.mjs) and listed on the page until a later week's check passes.
 # - Same coins and matches: the refreshed market caps and ranks are committed directly.
-# - Coins added, removed or re-matched, or a symbol that needs a pin: a branch is pushed and a pull request opened for
-#   review (needs Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests");
-#   without that permission an issue with the same summary and a link to open the pull request is created instead.
-# Pushes made with GITHUB_TOKEN start no other workflow, so the daily fetch picks the changes up on its next run, or
-# right away when the owner merges the pull request.
+# - Coins added, removed, re-matched or re-tickered: a branch is pushed, a pull request opened to record the week's
+#   changes, and the pull request merged right away (the owner chose automatic merging on 2026-12-17). Opening it
+#   needs Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests"; without that
+#   permission the commit is pushed directly. A merge that fails leaves the pull request open and fails the run.
+# Pushes and merges made with GITHUB_TOKEN start no other workflow, so the daily fetch picks the changes up on its
+# next run.
 on:
   schedule:
     - cron: '37 1 * * 1'   # Mondays 01:37 UTC = 10:37 KST, clear of the daily fetch and of the top of the hour
@@ -114,14 +117,14 @@ jobs:
           git push -f origin "$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      # Only the latest refresh stays open: earlier pull requests, fallback issues and branches are closed or deleted,
-      # all of them when this week needs no review (main already has this week's lists then).
+      # Earlier refreshes that are still open (pull requests from before automatic merging or whose merge failed,
+      # fallback issues) and their branches are closed or deleted.
       - name: Close earlier refreshes
         env:
           GH_TOKEN: ${{ github.token }}
           KEEP: ${{ steps.branch.outputs.branch }}
         run: |
-          if [ -n "$KEEP" ]; then msg="새 주간 갱신($KEEP)으로 대체합니다."; else msg="이번 주 갱신($(date -u +%F))에는 검토할 변경이 없어서 시가총액과 순위만 바로 반영했습니다. 이전 갱신은 이미 병합되었거나 더는 필요하지 않으므로 닫습니다."; fi
+          if [ -n "$KEEP" ]; then msg="새 주간 갱신($KEEP)으로 대체합니다."; else msg="이번 주 갱신($(date -u +%F))에는 반영할 구조 변화가 없어서 시가총액과 순위만 바로 반영했습니다. 이전 갱신은 더는 필요하지 않으므로 닫습니다."; fi
           gh pr list --state open --limit 100 --json number,headRefName \
               --jq '.[] | select(.headRefName | startswith("universe-refresh-")) | "\(.number) \(.headRefName)"' |
             while read -r n b; do
@@ -136,7 +139,10 @@ jobs:
             if [ "$b" != "$KEEP" ]; then git push -q origin --delete "$b" || echo "::warning::could not delete branch $b"; fi
           done
 
-      - name: Open a pull request for review
+      # The pull request records the week's changes and is merged right away with a merge commit (as the owner merged
+      # the earlier ones). The merge goes through the API, so the base may have moved on in between (the daily fetch
+      # touches only data/daily). Without the permission to open pull requests, the commit is pushed directly.
+      - name: Open the pull request and merge it
         if: steps.sum.outputs.structural == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -146,10 +152,29 @@ jobs:
           pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
             gh pr edit "$pr" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
-          elif ! gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"; then
-            url="https://github.com/$GITHUB_REPOSITORY/compare/$GITHUB_REF_NAME...$BRANCH?expand=1"
-            { cat "$RUNNER_TEMP/body.md"
-              printf '\n\n---\nPR을 만들지 못해서(Actions의 PR 생성 권한이 꺼져 있을 수 있음) 이슈로 남깁니다. 변경 사항은 %s 브랜치에 있고, 다음 링크에서 PR을 열 수 있습니다: %s\n' "$BRANCH" "$url"
-            } > "$RUNNER_TEMP/issue.md"
-            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md"
+          else
+            url=$(gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md") || url=""
+            pr="${url##*/}"
           fi
+          if ! [[ "$pr" =~ ^[0-9]+$ ]]; then
+            echo "::warning::could not open a pull request (is 'Allow GitHub Actions to create and approve pull requests' off?); pushing the refresh directly"
+            for i in 1 2 3; do
+              if git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"; then break; fi
+              git rebase --abort 2>/dev/null || true
+              if [ "$i" = 3 ]; then echo "::error::could not push the refresh"; exit 1; fi
+              sleep $((i * 15))
+            done
+            git push -q origin --delete "$BRANCH" || echo "::warning::could not delete branch $BRANCH"
+            exit 0
+          fi
+          for i in 1 2 3; do
+            if gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" -f merge_method=merge > /dev/null; then
+              echo "merged pull request #$pr"
+              git push -q origin --delete "$BRANCH" || echo "::warning::could not delete branch $BRANCH"
+              exit 0
+            fi
+            sleep $((i * 20))
+          done
+          gh pr comment "$pr" --body "자동 병합에 실패했습니다. 실행 기록($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)을 확인하고 직접 병합하거나, 다음 주 갱신이 이 PR을 대체하게 두면 됩니다." || true
+          echo "::error::could not merge pull request #$pr"
+          exit 1

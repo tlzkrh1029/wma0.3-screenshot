@@ -76,6 +76,11 @@ input { font: inherit; color: inherit; }
 .ml-syms div { display: flex; flex-wrap: wrap; gap: 2px 8px; }
 .ml-syms span:first-child { color: var(--muted); min-width: 150px; }
 .ml-syms a { font-family: var(--font-mono); font-weight: 600; color: var(--fg); }
+/* what the weekly refresh held back or left for a person (data/mapping-log.json "pending") */
+.ml-pend { display: grid; gap: 6px; padding: 8px 10px; border-radius: 6px; background: var(--warn-bg); font-size: 12.5px; line-height: 1.5; }
+.ml-pend p { margin: 0; color: var(--warn-fg); font-weight: 600; }
+.ml-pend b, .ml-pend a { font-family: var(--font-mono); font-weight: 700; color: var(--fg); }
+.ml-pt { display: inline-block; margin-right: 6px; padding: 0 5px; border: 1px solid var(--warn-fg); border-radius: 4px; color: var(--warn-fg); font-size: 11px; }
 table.ml { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 table.ml th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 table.ml td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -389,6 +394,7 @@ table.scr { width: 100%; border-collapse: collapse; min-width: 1040px; }
   <details class="panel maplog" id="maplog" hidden>
     <summary id="maplogSum"></summary>
     <div class="ml-body">
+      <div class="ml-pend" id="maplogPend" hidden></div>
       <p class="hint">대부분은 거래소에 상장된 코인과 다른 코인에 짝지어져 있다가 바로잡은 기록입니다. TradingView 티커는 거래소 가격과 대조해서, CoinGecko 매칭은 거래소 가격과 CoinGecko 가격을 대조하거나 분류 검토로 찾았습니다. 이력 일부 제외는 티커는 맞지만 일부 기간의 값이 잘못되어 그 기간을 계산과 차트에서 뺀 기록입니다. 종목 직접 추가는 업비트·빗썸·바이낸스 어디에도 상장되지 않아서 상장 기준에서 빠지는 코인을 사이트 운영자의 요청에 따라 종목 목록에 넣은 기록입니다. 이 코인들은 거래소 가격이 없으므로 TradingView 가격을 CoinGecko 가격과 대조했습니다.</p>
       <div class="ml-syms" id="maplogSyms"></div>
       <table class="ml"><thead><tr><th>구분</th><th>종목</th><th>이전 매핑</th><th>현재 매핑</th><th>근거</th><th>날짜</th></tr></thead><tbody id="maplogRows"></tbody></table>
@@ -1720,11 +1726,31 @@ if (DATA.dir && DATA.dir.files >= DATA.dir.warnAt) {
 }
 // record of coin matches that were found wrong and fixed (data/mapping-log.json)
 const ML_KIND = { tradingview: ['TradingView 티커 수정', 'var(--accent)', 'TradingView'], coingecko: ['CoinGecko 매칭 수정', 'var(--zo1)', 'CoinGecko'], history: ['TradingView 이력 일부 제외', 'var(--ml-hist)', '이력 제외'], added: ['종목 직접 추가', 'var(--ml-add)', '직접 추가'], none: ['TradingView 티커 없음', 'var(--faint)', '티커 없음'] };
-if (DATA.mapLog?.entries?.length) {
+// coins the weekly refresh held back, and things it left for a person: [summary label, tag, unit]
+const ML_PEND = { held: ['갱신 보류', '보류', '종'], note: ['확인 필요', '확인', '건'] };
+const mlPend = DATA.mapLog?.pending?.items || [];
+if (DATA.mapLog?.entries?.length || mlPend.length) {
   const box = document.getElementById('maplog'), sum = document.getElementById('maplogSum'), syms = document.getElementById('maplogSyms'), rows = document.getElementById('maplogRows');
-  const order = Object.keys(ML_KIND), entries = DATA.mapLog.entries.slice().sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const order = Object.keys(ML_KIND), entries = (DATA.mapLog.entries || []).slice().sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const symLink = (sym) => { const a = el('a', null, sym); a.href = '#coin-' + encodeURIComponent(sym); return a; };
   sum.append(el('b', null, '티커 매핑 기록'));
+  for (const k of Object.keys(ML_PEND)) {
+    const n = mlPend.filter((p) => p.kind === k).length; if (!n) continue;
+    const chip = el('span', 'ml-k'); const i = el('i'); i.style.background = 'var(--warn-fg)'; chip.append(i, document.createTextNode(ML_PEND[k][0] + ' '), el('b', null, n + ML_PEND[k][2])); sum.append(chip);
+  }
+  if (mlPend.length) {
+    // a held new coin is not in the screener, so only listed coins get a link
+    const pend = document.getElementById('maplogPend'), listed = new Set(COINS.map((c) => c.s));
+    pend.append(el('p', null, `주간 종목 갱신(${DATA.mapLog.pending.date})에서 보류했거나 확인이 필요한 것`));
+    for (const p of mlPend) {
+      const line = el('div');
+      line.append(el('span', 'ml-pt', ML_PEND[p.kind]?.[1] || p.kind), listed.has(p.sym) ? symLink(p.sym) : el('b', null, p.sym),
+        document.createTextNode(`${p.name ? ` ${p.name}` : ''} · ${p.why}: ${p.text}`));
+      pend.append(line);
+    }
+    pend.hidden = false;
+  }
+  if (!entries.length) rows.closest('table').hidden = true;
   for (const k of order) {
     const list = entries.filter((e) => e.kind === k); if (!list.length) continue;
     const chip = el('span', 'ml-k'); const i = el('i'); i.style.background = ML_KIND[k][1]; chip.append(i, document.createTextNode(ML_KIND[k][0] + ' '), el('b', null, `${list.length}종`)); sum.append(chip);

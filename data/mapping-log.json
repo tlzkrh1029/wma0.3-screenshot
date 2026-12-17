@@ -1,7 +1,15 @@
 {
- "about": "Record of coin-to-ticker matches that were found wrong and fixed, shown at the top of the screener. kind: tradingview (TradingView ticker of another coin; fixed with a manual entry in data/tickers.json), coingecko (CoinGecko coin of another asset with the same symbol; fixed with an ids pin in data/exclusions.json), none (no TradingView ticker exists), history (the TradingView ticker is right but part of its history is wrong; dropped with usdFrom / capFrom on a manual entry in data/tickers.json), added (a coin that none of the three exchanges lists, put in by hand with an add entry in data/exclusions.json). Add an entry whenever a check (scripts/check-tickers.mjs or a review) changes a match or drops part of a ticker's history, or a coin is added by hand, and update checkedAt.",
- "checkedAt": "2026-12-07",
+ "about": "Record of coin-to-ticker matches that were found wrong and fixed, shown at the top of the screener. kind: tradingview (TradingView ticker of another coin; fixed with a manual entry in data/tickers.json), coingecko (CoinGecko coin of another asset with the same symbol; fixed with an ids pin in data/exclusions.json), none (no TradingView ticker exists), history (the TradingView ticker is right but part of its history is wrong; dropped with usdFrom / capFrom on a manual entry in data/tickers.json), added (a coin that none of the three exchanges lists, put in by hand with an add entry in data/exclusions.json). Add an entry whenever a check (scripts/check-tickers.mjs or a review) changes a match or drops part of a ticker's history, or a coin is added by hand, and update checkedAt. pending (written by the weekly refresh, scripts/universe-refresh.mjs): coins held back because their TradingView price did not match or could not be checked (kind held), and other findings that need a person (kind note); the page lists them until a refresh no longer finds them.",
+ "checkedAt": "2026-12-17",
  "entries": [
+  {
+   "date": "2026-12-17",
+   "sym": "MEME",
+   "kind": "coingecko",
+   "was": "MEME만 매칭 (업비트 MEME2 상장 누락, MEME2는 같은 코인이라 주간 갱신에서 빠짐)",
+   "now": "MEME + MEME2 → Memecoin (memecoin-2)",
+   "why": "업비트가 12월 2일에 상장한 MEME2(밈코인)는 바이낸스·빗썸 MEME와 같은 코인이라서 별칭(also)으로 합침. 가격 대조(12월 17일): 바이낸스 MEMEUSDT $0.000336, 업비트 KRW-MEME2 0.455원 ÷ USDT 1,362원 = $0.000334, 빗썸 KRW-MEME 0.4518원 ÷ 1,363원 = $0.000331, TradingView CRYPTO:MEMECOUSD $0.000336"
+  },
   {
    "date": "2026-12-07",
    "sym": "AERO",
