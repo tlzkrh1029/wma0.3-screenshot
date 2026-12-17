@@ -4,9 +4,12 @@ name: Fetch daily closes
 # data/daily. The other 19 timeframes are rebuilt from these closes, matching TradingView's own bars.
 # Most days fetch only the last 60 bars and merge them in (a new ticker gets its whole history); the Sunday run
 # fetches every ticker's whole history again, picking up any older revisions.
-# Then the screener site is rebuilt from data/daily and deployed to GitHub Pages (Settings -> Pages -> Source:
-# GitHub Actions must be on). The run fails when the data has stopped moving (scripts/check-fresh.mjs), so the
-# failure notification reaches the owner; the page also shows a warning when the last fetch is over 36 hours old.
+# The US stocks page gets the same for the Binance perpetuals and bStocks in data/stocks.json (rebuilt each run from
+# the RRG project's public lists by scripts/stock-lists.mjs), in data/daily-us. scripts/listings.mjs records the day's
+# listings, delistings and warning flags on Upbit, Bithumb and Binance for the 상장 tab (data/listings.json).
+# Then the screener site is rebuilt and deployed to GitHub Pages (Settings -> Pages -> Source: GitHub Actions must be
+# on). The run fails when the data has stopped moving (scripts/check-fresh.mjs, for both pages), so the failure
+# notification reaches the owner; each page also warns when its last fetch is over 36 hours old.
 # TradingView is read without a login (no TV_SESSIONID secrets).
 # GitHub disables a public repo's schedule after 60 days without activity. The daily data commit is the only
 # activity this repo relies on: never add dummy/keepalive commits or automated "enable workflow" API calls
@@ -28,9 +31,13 @@ on:
       - 'data/tickers.json'
       - 'data/universe.json'
       - 'data/mapping-log.json'
+      - 'data/stocks.json'
       - 'dashboard/screener.html'
       - 'dashboard/engine.js'
       - 'scripts/build-site.mjs'
+      - 'scripts/fetch-tv.mjs'
+      - 'scripts/stock-lists.mjs'
+      - 'scripts/listings.mjs'
       - '.github/workflows/fetch-daily.yml'
 
 permissions:
@@ -74,13 +81,32 @@ jobs:
           MODE: ${{ steps.mode.outputs.mode }}
         run: node scripts/fetch-tv.mjs
 
+      # A list that fails to download leaves data/stocks.json as it was (the step still passes, with a warning).
+      - name: Update the US stock list
+        if: ${{ !cancelled() }}
+        run: node scripts/stock-lists.mjs || echo "::warning::data/stocks.json was not updated; the previous list is used"
+
+      - name: Fetch US stock daily closes
+        if: ${{ !cancelled() && hashFiles('data/stocks.json') != '' }}
+        env:
+          TICKERS_FILE: data/stocks.json
+          OUT_DIR: data/daily-us
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: node scripts/fetch-tv.mjs
+
+      - name: Record exchange listings
+        if: ${{ !cancelled() }}
+        run: node scripts/listings.mjs
+
       # Each ticker file is written only when its fetch succeeds, so even a failed run leaves consistent files.
       - name: Commit data
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add -A data/daily
+          for p in data/daily data/daily-us data/stocks.json data/listings.json data/listings-state.json; do
+            if [ -e "$p" ]; then git add -A "$p"; fi
+          done
           if git diff --cached --quiet; then
             echo "No data changes"
           else
@@ -110,6 +136,10 @@ jobs:
       - name: Check that the data is fresh
         if: ${{ !cancelled() }}
         run: node scripts/check-fresh.mjs
+
+      - name: Check that the US stock data is fresh
+        if: ${{ !cancelled() && hashFiles('data/stocks.json') != '' }}
+        run: node scripts/check-fresh.mjs --daily-dir data/daily-us --tickers data/stocks.json --canary BINANCE:NVDAUSDT.P
 
   deploy:
     needs: fetch

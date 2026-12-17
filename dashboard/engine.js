@@ -167,8 +167,9 @@ export function createEngine({ tfs, days, start, n }) {
 
   // One coin's daily closes on the axis. daily maps ticker ids to {s, c}: c[j] is the close of axis day s + j,
   // null where TradingView has no bar (forward-filled here, and left out of the bar count). cap / usd are the
-  // coin's ticker ids (either may be null).
-  function seriesFrom(daily, cap, usd) {
+  // coin's ticker ids (either may be null). check: false skips the market-cap check (suspectFrom), for a page whose
+  // two tickers are two prices of one thing (a stock's perpetual and spot token) rather than a market cap and a price.
+  function seriesFrom(daily, cap, usd, { check = true } = {}) {
     const mk = (id) => {
       const d = id && daily[id], a = new Float64Array(ND).fill(NaN), ok = new Uint8Array(ND);
       if (!d) return { a, ok, s: ND };
@@ -177,7 +178,7 @@ export function createEngine({ tfs, days, start, n }) {
       return { a, ok, s: d.s };
     };
     const c = mk(cap), p = mk(usd);
-    const suspect = c.s < ND && p.s < ND ? suspectFrom(c.a, p.a, Math.max(c.s, p.s), c.ok, p.ok) : [];
+    const suspect = check && c.s < ND && p.s < ND ? suspectFrom(c.a, p.a, Math.max(c.s, p.s), c.ok, p.ok) : [];
     return { cap: c.a, price: p.a, okCap: c.ok, okUsd: p.ok, Lcap: c.s, Lusd: p.s, suspect, bad: badDays(suspect) };
   }
 

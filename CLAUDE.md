@@ -34,8 +34,24 @@ day and deploys a GitHub Pages site. The owner set these rules; keep to them.
   map in `data/exclusions.json` first, then Upbit, then Bithumb, then the previous list's name for the same CoinGecko
   coin, and for a coin still without one, CoinGecko's Korean name when it is in Hangul (the owner chose this source on
   2026-10-19).
-- **Credit CoinGecko.** The site uses CoinGecko data (coin list, ranks, some market caps), so keep the linked
-  "Data provided by CoinGecko" credit on the page.
+- **Credit CoinGecko.** The coin page uses CoinGecko data (coin list, ranks, some market caps), so keep the linked
+  "Data provided by CoinGecko" credit on it. The US stocks page uses none and does not show it.
+- **US stocks page** (`us.html`, built from the same template; the owner set its scope on 2026-12-17).
+  `scripts/stock-lists.mjs` rebuilds `data/stocks.json` in every daily run from the RRG project's public lists
+  (`tlzkrh1029/rrg`, `data/lists`): stocks and ETFs listed in the US only (HK, KR, TW and CN ones are left out), plain
+  ETFs in, leveraged and inverse ETFs out except TQQQ and SOXL. Each stock's two Binance instruments,
+  `BINANCE:<T>USDT.P` (USDⓈ-M perpetual) and `BINANCE:<T>BUSDT` (bStock), are fetched anonymously like the coins'
+  tickers into `data/daily-us` and computed as they are, with no conversion between them. `hl` marks stocks that
+  Hyperliquid's HIP-3 markets also trade; the page says 하이퍼리퀴드에서도 거래됨.
+- **Listing tab (상장).** `scripts/listings.mjs`, in the daily run, records listings, delistings and the warning flags
+  (Upbit 유의 종목, Bithumb CAUTION) of Upbit and Bithumb (every market) and Binance spot (per coin; Binance Alpha is
+  not included) in `data/listings.json`, comparing each list with the previous run's (`data/listings-state.json`).
+  Binance USDⓈ-M perpetuals come from Binance's public data archive (the S3 bucket behind data.binance.vision), a day
+  late, and futures delistings are not recorded because the archive keeps delisted contracts. fapi.binance.com and
+  api.binance.com answer HTTP 451 (restricted location) to US hosts such as GitHub's runners: use
+  data-api.binance.vision and the archive, and never work around the block through other Binance hosts or proxies. A list that fails is skipped and named in `missed`; when more than
+  20% (and at least 4) of an exchange's entries vanish at once, no delistings are recorded. Listings from before the
+  first run (2026-12-17) were filled for 180 days from the first daily candles.
 - **Custom timeframes need a login.** Anonymous requests get only standard resolutions (1D, 1W, 1M, 3M, 6M, 12M);
   2D, 3W, 2M and the like fail with `custom_resolution`. The screener needs 1D only. `data/tv-history.json` (native
   bars in all 20 timeframes for six reference tickers) stays at its last logged-in fetch of 2026-10-05, and the
@@ -51,6 +67,8 @@ day and deploys a GitHub Pages site. The owner set these rules; keep to them.
   TradingView's own bars when checked (a ticker with a trading session counts from its session open; the result's
   `meta` has the session and time zone). Multi-day timeframes (2D, 2W, 2M, ...) come from 1D bars, whose anonymous
   history is complete, as the screener's engine already does.
-- **Keep `data/daily` under 3,000 files.** `scripts/build-site.mjs` warns from 2,700; split the folder before 3,000.
-- **Stale data must be loud.** `scripts/check-fresh.mjs` fails the daily run when the data stops moving, and the page
-  warns when the last fetch is over 36 hours old. Do not weaken these to make a run pass.
+- **Keep `data/daily` and `data/daily-us` under 3,000 files each.** `scripts/build-site.mjs` warns from 2,700; split
+  a folder before 3,000.
+- **Stale data must be loud.** `scripts/check-fresh.mjs` fails the daily run when the data stops moving (the coins'
+  and the US stocks'; Binance trades both stock instruments every day), and each page warns when its last fetch is over
+  36 hours old. Do not weaken these to make a run pass.
