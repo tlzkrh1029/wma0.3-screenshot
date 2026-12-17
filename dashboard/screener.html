@@ -673,8 +673,10 @@ function tickerIds(coin) {
   return [coin.cap && { id: coin.cap, kind: 'cap', short: TK.cap[0], desc: TK.cap[1] + (coin.mg ? ` (${coin.mg} 증거금)` : '') },
     coin.usd && { id: coin.usd, kind: 'usd', short: TK.usd[0], desc: TK.usd[1] }].filter(Boolean);
 }
+// a stock's Binance instrument ('cap' perpetual, 'usd' bStock), also when TradingView gave no bars for it (nd)
+const onBinance = (coin, kind) => !!coin[kind] || !!coin.nd?.includes(kind[0]);
 // the line under a coin's name: market cap and exchanges, or for a stock its kind, Binance instruments and Hyperliquid
-const coinMeta = (coin) => (US ? [CLS[coin.cls] || '주식', `바이낸스 ${[coin.cap && '무기한 선물', coin.usd && 'bStocks 현물'].filter(Boolean).join('·')}`, coin.hl && HL_NOTE].filter(Boolean).join(' · ')
+const coinMeta = (coin) => (US ? [CLS[coin.cls] || '주식', `바이낸스 ${[onBinance(coin, 'cap') && '무기한 선물', onBinance(coin, 'usd') && 'bStocks 현물'].filter(Boolean).join('·')}`, coin.hl && HL_NOTE].filter(Boolean).join(' · ')
   : `시가총액 ${coin.r}위 ${capText(coin)} · ${exNames(coin)}`);
 // summary from the build: c = current multiples x1000, cs = suspect current values (bit per timeframe),
 // w = weekly levels (u + 3 o + 9 has as 'a'..'r', a count after runs longer than a week), l2 / l2s = last 0.3
@@ -894,7 +896,7 @@ function renderScreener() {
     else { const td = el('td', 'mm mc-td c-wide', capText(s.coin)); td.title = capNote(s.coin); tr.append(td); }
     const ex = el('td', 'ex-td c-wide'); const exd = el('div', 'ex');
     if (US) { // Binance perpetual, bStock, Hyperliquid HIP-3
-      for (const [on, l, yes, no] of [[s.coin.cap, '선', '바이낸스 무기한 선물 있음', '바이낸스 무기한 선물 없음'], [s.coin.usd, '현', '바이낸스 bStocks 현물 있음', '바이낸스 bStocks 현물 없음'], [s.coin.hl, 'HL', HL_NOTE, '하이퍼리퀴드 HIP-3에는 없음']]) {
+      for (const [on, l, yes, no] of [[onBinance(s.coin, 'cap'), '선', '바이낸스 무기한 선물 있음', '바이낸스 무기한 선물 없음'], [onBinance(s.coin, 'usd'), '현', '바이낸스 bStocks 현물 있음', '바이낸스 bStocks 현물 없음'], [s.coin.hl, 'HL', HL_NOTE, '하이퍼리퀴드 HIP-3에는 없음']]) {
         const i = el('i', on ? 'on' : '', l); i.title = on ? yes : no; exd.append(i);
       }
     } else {
@@ -1237,9 +1239,12 @@ function renderCoin() {
   const t = document.getElementById('dTitle'); t.replaceChildren();
   t.append(symNode('h1', coin), el('span', null, `${coin.k ? coin.k + ' · ' : ''}${coin.n} · ${coinMeta(coin)}`));
   const syms = tickerIds(coin);
-  document.getElementById('dNote').textContent = !syms.length ? 'TradingView에서 이 종목의 티커를 찾지 못해서 배수를 계산하지 못했습니다.'
+  // a stock without one of its two instruments: Binance does not trade it, or TradingView gave no bars for it (nd)
+  const only = (kind, other) => (coin[kind] ? '' : coin.nd?.includes(kind[0]) ? ` TradingView에서 이 종목의 ${TK[kind][1]} 일봉을 받지 못해서 ${TK[other][1]}만 봅니다.`
+    : ` 바이낸스에 이 종목의 ${TK[kind][1]}이 없어서 ${TK[other][1]}만 봅니다.`);
+  document.getElementById('dNote').textContent = !syms.length ? (US ? 'TradingView에서 이 종목의 일봉을 받지 못해서 배수를 계산하지 못했습니다.' : 'TradingView에서 이 종목의 티커를 찾지 못해서 배수를 계산하지 못했습니다.')
     : US ? 'TradingView 일봉으로 20개 타임프레임을 다시 만들어 계산한 값입니다. 무기한 선물과 bStocks 현물은 바이낸스에서 거래되는 가격이므로 미국 거래소의 주가와 다를 수 있습니다.' +
-      (coin.cap ? '' : ' 바이낸스에 이 종목의 무기한 선물이 없어서 bStocks 현물만 봅니다.') + (coin.usd ? '' : ' 바이낸스에 이 종목의 bStocks 현물이 없어서 무기한 선물만 봅니다.') +
+      only('cap', 'usd') + only('usd', 'cap') +
       (coin.mg ? ` 이 무기한 선물은 증거금 자산이 ${coin.mg}인 계약이라 USDT 계약과 따로 계산합니다.` : '')
     : `TradingView 일봉으로 20개 타임프레임을 다시 만들어 계산한 값입니다.${coin.tv ? ` TradingView 이름은 "${coin.tv}"입니다.` : ''}` +
       (coin.cap ? '' : ' TradingView에 이 종목의 시가총액(CRYPTOCAP) 티커가 없어서 가격 티커만 봅니다.') + (coin.usd ? '' : ' TradingView에 이 종목의 USD 가격 티커가 없어서 시가총액 티커만 봅니다.') + (coin.mcx ? ` ${capNote(coin)}.` : '') +
@@ -1313,7 +1318,7 @@ function renderLines(view) {
     const s = D.syms.find((x) => x.kind === kind);
     if (!s) { // keep market cap on the left and price on the right when a coin has only one of them
       const col = el('div', 'lcol'), head = el('div', 'lhead'); head.append(el('b', null, US ? TK[kind][1] : kind === 'cap' ? 'CRYPTOCAP' : 'CRYPTO USD'), el('span', null, US ? '' : TK[kind][1]));
-      col.append(head, el('div', 'panel lnone', US ? `바이낸스에 이 종목의 ${TK[kind][1]}이 없습니다.` : `TradingView에 이 종목의 ${kind === 'cap' ? '시가총액(CRYPTOCAP)' : 'USD 가격'} 티커가 없습니다.`)); col.style.gridRow = 'span 2'; cols.append(col); continue;
+      col.append(head, el('div', 'panel lnone', US ? (D.coin.nd?.includes(kind[0]) ? `TradingView에서 이 종목의 ${TK[kind][1]} 일봉을 받지 못했습니다.` : `바이낸스에 이 종목의 ${TK[kind][1]}이 없습니다.`) : `TradingView에 이 종목의 ${kind === 'cap' ? '시가총액(CRYPTOCAP)' : 'USD 가격'} 티커가 없습니다.`)); col.style.gridRow = 'span 2'; cols.append(col); continue;
     }
     const col = el('div', 'lcol');
     const head = el('div', 'lhead'); head.append(el('b', null, s.id), el('span', null, s.desc));
@@ -1970,7 +1975,7 @@ if (US) {
     '종목마다 바이낸스 USDⓈ-M 무기한 선물(예: BINANCE:NVDAUSDT.P)과 bStocks 현물(예: BINANCE:NVDABUSDT)을 따로 계산하며, 두 가격은 바이낸스에서 거래되는 가격이라 미국 거래소의 주가와 다를 수 있습니다. ' +
     `종목 목록은 RRG 프로젝트가 매일 모으는 바이낸스 목록${DATA.listsAt ? `(${kst(DATA.listsAt, 16)})` : ''}에서 미국에 상장된 종목만 골랐고, 레버리지·인버스 ETF는 TQQQ와 SOXL만 남겼습니다.` +
     (COINS.some((c) => !c.cap && !c.usd) ? ` TradingView 일봉을 받지 못한 ${COINS.filter((c) => !c.cap && !c.usd).length}종은 데이터 없음으로 표시합니다.` : '') +
-    (DATA.failed ? ` 이번 수집에서 티커 ${DATA.failed}개는 받지 못해서 이전 값을 씁니다.` : ''));
+    (DATA.failed ? ` 이번 수집에서 티커 ${DATA.failed}개를 받지 못했고, 그중 전에 받은 일봉이 있는 티커는 그 값을 씁니다.` : ''));
   if (DATA.source) { const a = el('a', null, '목록 원본'); a.href = DATA.source; a.target = '_blank'; a.rel = 'noopener'; banner.append(' ', a, '.'); }
 } else {
   const at = kst(DATA.fetchedAt, 16), none = COINS.filter((c) => !c.cap && !c.usd).length;

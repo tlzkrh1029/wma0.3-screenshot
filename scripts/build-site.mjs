@@ -249,7 +249,12 @@ if (usOn) {
   await buildPage({
     file: 'us.html', dir: 'u', dailyDir: US_DIR, check: false, title: 'WMA 미국 주식 스크리너',
     entries: stocks.coins.map((s) => ({ s, cap: s.perp || null, usd: s.spot || null })),
-    coinOf: ({ e: { s } }) => ({ s: s.sym, n: s.name, k: null, x: '', mc: 0, cls: s.cls, ...(s.hl ? { hl: 1 } : {}), ...(s.margin ? { mg: s.margin } : {}) }),
+    // nd: the instruments Binance trades but TradingView gave no daily bars for ('c' perpetual, 'u' bStock), so the
+    // page does not say Binance lacks them
+    coinOf: ({ e, cap, usd }) => {
+      const s = e.s, nd = (e.cap && !cap ? 'c' : '') + (e.usd && !usd ? 'u' : '');
+      return { s: s.sym, n: s.name, k: null, x: '', mc: 0, cls: s.cls, ...(s.hl ? { hl: 1 } : {}), ...(s.margin ? { mg: s.margin } : {}), ...(nd ? { nd } : {}) };
+    },
     rank: (a, b) => a.coin.s.localeCompare(b.coin.s),
     extra: () => ({ kind: 'us', listsAt: stocks.listsAt, source: stocks.source, skipped: stocks.skipped?.length ?? 0,
       dir: { name: US_DIR, files: usFiles, limit: DIR_LIMIT, warnAt: DIR_WARN }, pages: { crypto: './' } }),
