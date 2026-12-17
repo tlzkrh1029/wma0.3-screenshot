@@ -6,8 +6,8 @@
 // and matches the exchange price (CoinGecko's for a coin on no exchange). Any other such coin is held back: a new
 // coin stays out, a re-matched or re-tickered coin keeps its previous entry, and all of them are tried again the next
 // week. Held coins and the other things that need a person go to "pending" in data/mapping-log.json, which the page
-// shows; applied re-matches get an entry in its log. data/universe.json and data/tickers.json are rewritten without
-// the held changes.
+// shows; applied re-matches and ticker changes get an entry in its log. data/universe.json and data/tickers.json are
+// rewritten without the held changes.
 // - structural=no: no coin was added, removed, re-matched or re-tickered (market caps and ranks moved); commit
 //   directly.
 // - structural=yes: open a pull request, which the workflow merges right away.
@@ -187,7 +187,8 @@ if (rematched.length) {
   lines.push('');
 }
 if (retickered.length) {
-  lines.push('### 티커만 바뀐 종목', '', '| 심볼 | 이전 티커 | 새 티커 | 가격 대조 |', '|---|---|---|---|');
+  lines.push('### 티커만 바뀐 종목', '', '같은 CoinGecko 코인의 TradingView 티커를 다시 찾아 바꿨습니다. 매핑 기록(data/mapping-log.json)에 자동으로 추가했습니다.', '',
+    '| 심볼 | 이전 티커 | 새 티커 | 가격 대조 |', '|---|---|---|---|');
   for (const c of retickered) lines.push(`| ${cell(c.sym)} | ${cell(tickers(oldTick.get(c.sym)) || '없음')} | ${cell(tickers(tickBy.get(c.sym)) || '없음')} | ${cell(priceNote(c.sym))} |`);
   lines.push('');
 }
@@ -208,7 +209,7 @@ if (others.length) {
 lines.push(structural ? '이 PR은 갱신 워크플로가 바로 병합합니다. 다음 매일 수집이 새 티커의 전체 이력을 받고 사이트에 반영합니다.' : '반영할 구조 변화가 없어서 시가총액과 순위만 바로 반영했습니다.');
 lines.push('', '종목 목록과 시가총액: Data provided by CoinGecko (https://www.coingecko.com/)');
 
-// record applied re-matches in the mapping log, the date of this check, and what is pending
+// record applied re-matches and ticker changes in the mapping log, the date of this check, and what is pending
 {
   const log = await readJson('data/mapping-log.json', null);
   if (log) {
@@ -216,6 +217,12 @@ lines.push('', '종목 목록과 시가총액: Data provided by CoinGecko (https
       const o = oldBy.get(c.sym);
       log.entries.unshift({ date: today, sym: c.sym, kind: 'coingecko', was: `${o.name} (${o.id})`, now: `${c.name} (${c.id})`,
         why: `주간 갱신에서 ${c.match === 'exchange' ? 'CoinGecko 거래소 티커' : c.match === 'pin' ? '고정(pin)' : c.match === 'add' ? '직접 추가(고정)' : '같은 심볼 중 시가총액 최대'} 기준으로 매칭이 바뀜` });
+    }
+    // same CoinGecko coin, other TradingView tickers (applied only when the price check passed)
+    const named = (t) => `${tickers(t) || '없음'}${t?.tvName ? ` (${t.tvName})` : ''}`;
+    for (const c of retickered) {
+      log.entries.unshift({ date: today, sym: c.sym, kind: 'tradingview', was: named(oldTick.get(c.sym)), now: named(tickBy.get(c.sym)),
+        why: `주간 갱신에서 TradingView 티커를 다시 찾아 바꿈 (${priceNote(c.sym).replace(/\*\*/g, '')})` });
     }
     if (checked) log.checkedAt = today; // the date of the last check that actually ran
     if (pending.length) log.pending = { date: today, items: pending };

@@ -23,10 +23,10 @@ day and deploys a GitHub Pages site. The owner set these rules; keep to them.
   removed, re-matched or re-tickered coins go to a pull request that the workflow merges right away (the owner chose
   automatic merging on 2026-12-17; the pull request stays as the week's record). Without the permission to open pull
   requests the commit is pushed directly; a merge that fails leaves the pull request open and fails the run. Applied
-  re-matches are logged in `data/mapping-log.json` automatically. Each run closes earlier open refresh pull requests
-  and issues and deletes their branches. Manual ticker fixes follow their CoinGecko coin (kept in `retired` in
-  `data/tickers.json` while the coin is out of the universe); to give a held coin the right ticker by hand, put a
-  `"manual": true` entry for it under its CoinGecko id in `retired`.
+  re-matches and ticker changes are logged in `data/mapping-log.json` automatically. Each run closes earlier open
+  refresh pull requests and issues and deletes their branches. Manual ticker fixes follow their CoinGecko coin (kept
+  in `retired` in `data/tickers.json` while the coin is out of the universe); to give a held coin the right ticker by
+  hand, put a `"manual": true` entry for it under its CoinGecko id in `retired`.
 - **Coins added by hand.** A coin that none of the three exchanges lists (XMR and KAS, added at the owner's request on
   2026-10-19) goes in `add` of `data/exclusions.json` with its CoinGecko id. It is looked up like a pin, stays through
   every weekly refresh, and shows on the page as on none of the three exchanges; its TradingView price is checked

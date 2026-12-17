@@ -1,7 +1,15 @@
 {
- "about": "Record of coin-to-ticker matches that were found wrong and fixed, shown at the top of the screener. kind: tradingview (TradingView ticker of another coin; fixed with a manual entry in data/tickers.json), coingecko (CoinGecko coin of another asset with the same symbol; fixed with an ids pin in data/exclusions.json), none (no TradingView ticker exists), history (the TradingView ticker is right but part of its history is wrong; dropped with usdFrom / capFrom on a manual entry in data/tickers.json), added (a coin that none of the three exchanges lists, put in by hand with an add entry in data/exclusions.json). Add an entry whenever a check (scripts/check-tickers.mjs or a review) changes a match or drops part of a ticker's history, or a coin is added by hand, and update checkedAt. pending (written by the weekly refresh, scripts/universe-refresh.mjs): coins held back because their TradingView price did not match or could not be checked (kind held), and other findings that need a person (kind note); the page lists them until a refresh no longer finds them.",
+ "about": "Record of coin-to-ticker matches that were found wrong and fixed, shown at the top of the screener. kind: tradingview (TradingView ticker of another coin; fixed with a manual entry in data/tickers.json), coingecko (CoinGecko coin of another asset with the same symbol; fixed with an ids pin in data/exclusions.json), none (no TradingView ticker exists), history (the TradingView ticker is right but part of its history is wrong; dropped with usdFrom / capFrom on a manual entry in data/tickers.json), added (a coin that none of the three exchanges lists, put in by hand with an add entry in data/exclusions.json). Add an entry whenever a check (scripts/check-tickers.mjs or a review) changes a match or drops part of a ticker's history, or a coin is added by hand, and update checkedAt. The weekly refresh (scripts/universe-refresh.mjs) adds the CoinGecko re-matches and TradingView ticker changes it applies. pending (written by the weekly refresh, scripts/universe-refresh.mjs): coins held back because their TradingView price did not match or could not be checked (kind held), and other findings that need a person (kind note); the page lists them until a refresh no longer finds them.",
  "checkedAt": "2026-12-17",
  "entries": [
+  {
+   "date": "2026-12-17",
+   "sym": "LWP",
+   "kind": "tradingview",
+   "was": "CRYPTO:LWAUSD (LumiWave)",
+   "now": "CRYPTO:LWPUSD · CRYPTOCAP:LWP (LumiWave Protocol)",
+   "why": "주간 갱신에서 TradingView 티커를 다시 찾아 바꿈 (거래소 가격과 일치)"
+  },
   {
    "date": "2026-12-17",
    "sym": "MEME",
