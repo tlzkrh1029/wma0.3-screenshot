@@ -2,7 +2,7 @@
  "about": "Listings (add), delistings (del) and warning flags (warn, unwarn) on Upbit (up), Bithumb (bt), Binance spot (bn) and Binance USDⓈ-M perpetuals (bf), newest first; written by scripts/listings.mjs. x: 1 when d is the exchange's first daily candle, 0 when it is the day the change was seen.",
  "started": "2026-12-17",
  "backfill": {"days":180,"from":"2026-06-20"},
- "updated": "2026-12-19T05:23:56Z",
+ "updated": "2026-12-20T05:11:05Z",
  "events": [
 {"d":"2026-12-19","v":"bt","e":"add","s":"CLEAR","m":"KRW","ko":"클리어풀","en":"Clearpool","x":0},
 {"d":"2026-12-19","v":"bt","e":"del","s":"CPOOL","m":"KRW","ko":"클리어풀","en":"Clearpool","x":0},
@@ -10,6 +10,9 @@
 {"d":"2026-12-18","v":"up","e":"unwarn","s":"EGLD","m":"KRW","ko":"멀티버스엑스","en":"MultiversX","x":0},
 {"d":"2026-12-18","v":"up","e":"unwarn","s":"EGLD","m":"USDT","ko":"멀티버스엑스","en":"MultiversX","x":0},
 {"d":"2026-12-18","v":"bt","e":"unwarn","s":"EGLD","m":"KRW","ko":"멀티버스엑스","en":"MultiversX","x":0},
+{"d":"2026-12-18","v":"bf","e":"add","s":"EURUSD","m":"USDC","c":"EURUSDUSDC","x":1},
+{"d":"2026-12-18","v":"bf","e":"add","s":"GBPUSD","m":"USDC","c":"GBPUSDUSDC","x":1},
+{"d":"2026-12-18","v":"bf","e":"add","s":"USDJPY","m":"USDC","c":"USDJPYUSDC","x":1},
 {"d":"2026-12-17","v":"up","e":"add","s":"NOT","m":"KRW","ko":"낫코인","en":"Notcoin","x":1},
 {"d":"2026-12-17","v":"up","e":"add","s":"NOT","m":"USDT","ko":"낫코인","en":"Notcoin","x":1},
 {"d":"2026-12-17","v":"bf","e":"add","s":"FTNT","m":"USDT","c":"FTNTUSDT","x":1},

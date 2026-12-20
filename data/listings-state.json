@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T05:23:56Z",
+ "updated": "2026-12-20T05:11:05Z",
  "up": {
   "BTC-0G": [1,"제로지","0G"],
   "BTC-1INCH": [0,"1인치네트워크","1inch Network"],
@@ -2339,6 +2339,7 @@
   "ETHWUSDT",
   "ETNUSDT",
   "EULUSDT",
+  "EURUSDUSDC",
   "EVAAUSDT",
   "EWJUSDT",
   "EWTUSDT",
@@ -2386,6 +2387,7 @@
   "GALBUSD",
   "GALUSDT",
   "GASUSDT",
+  "GBPUSDUSDC",
   "GDXUSDT",
   "GENIUSUSDT",
   "GEVUSDT",
@@ -2925,6 +2927,7 @@
   "USDBRLUSDT",
   "USDCUSDT",
   "USDEXUSDT",
+  "USDJPYUSDC",
   "USELESSUSDT",
   "USTCUSDT",
   "USUALUSDT",
