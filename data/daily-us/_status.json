@@ -1,10 +1,10 @@
 {
- "fetchedAt": "2026-12-20T05:11:05.634Z",
- "mode": "full",
+ "fetchedAt": "2026-12-21T05:49:55.828Z",
+ "mode": "recent",
  "loggedIn": false,
  "total": 303,
  "ok": 303,
- "full": 303,
+ "full": 0,
  "removed": 0,
  "pruneRefused": 0,
  "failed": []
