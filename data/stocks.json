@@ -1,7 +1,7 @@
 {
  "about": "US stocks and ETFs traded on Binance as USDⓈ-M perpetuals (perp) and bStocks (spot), one entry per US ticker; written by scripts/stock-lists.mjs from the RRG lists. hl: 1 when Hyperliquid HIP-3 also trades it. tags: every Binance stock instrument in the lists with its market, for the 상장 tab.",
  "source": "https://github.com/tlzkrh1029/rrg/tree/main/data/lists",
- "listsAt": "2026-12-24T01:06:27Z",
+ "listsAt": "2026-12-25T01:06:15Z",
  "skipped": ["AMDLUSDT (leveraged/inverse)","ANDDUSDT (leveraged/inverse)","ANUUUSDT (leveraged/inverse)","DAMDUSDT (leveraged/inverse)","INTWBUSDT (leveraged/inverse)","INTWUSDT (leveraged/inverse)","KORUBUSDT (leveraged/inverse)","KORUUSDC (leveraged/inverse)","KORUUSDT (leveraged/inverse)","MSTUUSDT (leveraged/inverse)","MUUBUSDT (leveraged/inverse)","MUUUSDT (leveraged/inverse)","MVLLBUSDT (leveraged/inverse)","MVLLUSDT (leveraged/inverse)","NVDLBUSDT (leveraged/inverse)","NVDLUSDT (leveraged/inverse)","NVDUSDT (leveraged/inverse)","RAMUSDT (leveraged/inverse)","SKDDBUSDT (leveraged/inverse)","SKDDUSDT (leveraged/inverse)","SKUUBUSDT (leveraged/inverse)","SKUUUSDT (leveraged/inverse)","SNXXBUSDT (leveraged/inverse)","SNXXUSDT (leveraged/inverse)","SOXSBUSDT (leveraged/inverse)","SOXSUSDT (leveraged/inverse)","SQQQBUSDT (leveraged/inverse)","SQQQUSDT (leveraged/inverse)","TBTUSDT (leveraged/inverse)","TMFBUSDT (leveraged/inverse)","TMFUSDT (leveraged/inverse)","TSLLUSDT (leveraged/inverse)","TZAUSDT (leveraged/inverse)","UVXYBUSDT (leveraged/inverse)","UVXYUSDT (leveraged/inverse)"],
  "coins": [
   {"sym":"AAOI","name":"Applied Optoelectronics","cls":"stock","perp":"BINANCE:AAOIUSDT.P","spot":"BINANCE:AAOIBUSDT","hl":1,"perpFrom":"2026-06-08"},
