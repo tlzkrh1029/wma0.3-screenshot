@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T07:19:40Z",
+ "updated": "2026-12-30T06:41:38Z",
  "up": {
   "BTC-0G": [1,"제로지","0G"],
   "BTC-1INCH": [0,"1인치네트워크","1inch Network"],
@@ -89,7 +89,7 @@
   "BTC-CRO": [0,"크로노스","Cronos"],
   "BTC-CRV": [0,"커브","Curve"],
   "BTC-CT": [0,"콘크리트","Concrete"],
-  "BTC-CTC": [0,"크레딧코인","Creditcoin"],
+  "BTC-CTC": [0,"씨티씨","CTC"],
   "BTC-CTR": [0,"시트레아","Citrea"],
   "BTC-CTSI": [0,"카르테시","Cartesi"],
   "BTC-CVC": [1,"시빅","Civic"],
@@ -432,7 +432,7 @@
   "KRW-CRO": [0,"크로노스","Cronos"],
   "KRW-CRV": [0,"커브","Curve"],
   "KRW-CT": [0,"콘크리트","Concrete"],
-  "KRW-CTC": [0,"크레딧코인","Creditcoin"],
+  "KRW-CTC": [0,"씨티씨","CTC"],
   "KRW-CVC": [1,"시빅","Civic"],
   "KRW-CYBER": [0,"사이버","Cyber"],
   "KRW-DATA": [0,"데이터네트워크","Data Network"],
